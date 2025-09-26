@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Healthcare EHR - Login</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .login-container {
+            background: white;
+            padding: 2rem;
+            border-radius: 10px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 400px;
+        }
+
+        .login-header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .login-header h1 {
+            color: #333;
+            font-size: 1.8rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .login-header p {
+            color: #666;
+            font-size: 0.9rem;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: #333;
+            font-weight: 500;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 0.75rem;
+            border: 2px solid #e1e5e9;
+            border-radius: 5px;
+            font-size: 1rem;
+            transition: border-color 0.3s ease;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .login-button {
+            width: 100%;
+            padding: 0.75rem;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s ease;
+        }
+
+        .login-button:hover {
+            transform: translateY(-2px);
+        }
+
+        .login-button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .error-message {
+            background: #fee;
+            color: #c33;
+            padding: 0.75rem;
+            border-radius: 5px;
+            margin-bottom: 1rem;
+            border-left: 4px solid #c33;
+            display: none;
+        }
+
+        .success-message {
+            background: #efe;
+            color: #3c3;
+            padding: 0.75rem;
+            border-radius: 5px;
+            margin-bottom: 1rem;
+            border-left: 4px solid #3c3;
+            display: none;
+        }
+
+        .debug-info {
+            background: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 5px;
+            padding: 1rem;
+            margin-top: 1rem;
+            font-family: 'Courier New', monospace;
+            font-size: 0.8rem;
+            color: #495057;
+            display: none;
+        }
+
+        .role-selector {
+            margin-bottom: 1rem;
+        }
+
+        .role-selector select {
+            width: 100%;
+            padding: 0.75rem;
+            border: 2px solid #e1e5e9;
+            border-radius: 5px;
+            font-size: 1rem;
+            background: white;
+        }
+
+        .demo-credentials {
+            background: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 5px;
+            padding: 1rem;
+            margin-top: 1rem;
+            font-size: 0.85rem;
+        }
+
+        .demo-credentials h4 {
+            color: #495057;
+            margin-bottom: 0.5rem;
+        }
+
+        .demo-credentials p {
+            color: #6c757d;
+            margin: 0.25rem 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="login-container">
+        <div class="login-header">
+            <h1>🏥 Healthcare EHR</h1>
+            <p>Secure Login Portal</p>
+        </div>
+
+        <div class="error-message" id="errorMessage"></div>
+        <div class="success-message" id="successMessage"></div>
+
+        <form id="loginForm">
+            <div class="form-group">
+                <label for="username">Username</label>
+                <input type="text" id="username" name="username" required>
+            </div>
+
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input type="password" id="password" name="password" required>
+            </div>
+
+            <div class="form-group role-selector">
+                <label for="role">Login As</label>
+                <select id="role" name="role">
+                    <option value="doctor">Doctor</option>
+                    <option value="patient">Patient</option>
+                    <option value="supervisor">Supervisor</option>
+                    <option value="nurse">Nurse</option>
+                    <option value="admin">Administrator</option>
+                </select>
+            </div>
+
+            <button type="submit" class="login-button" id="loginButton">
+                Login
+            </button>
+        </form>
+
+        <div class="demo-credentials">
+            <h4>Demo Credentials:</h4>
+            <p><strong>Doctor:</strong> doctor1 / doc123</p>
+            <p><strong>Patient:</strong> patient1 / pat123</p>
+            <p><strong>Supervisor:</strong> supervisor1 / sup123</p>
+        </div>
+
+        <div class="debug-info" id="debugInfo"></div>
+    </div>
+
+    <script>
+        class LoginManager {
+            static async authenticateUser(username, password, role) {
+                console.log(`[DEBUG] Starting authentication for: ${username}`);
+                
+                try {
+                    // Step 1: Validate input parameters
+                    var validationResult = this.validateCredentials(username, password, role);
+                    console.log(`[DEBUG] Validation result:`, validationResult);
+                    
+                    if (!validationResult.isValid) {
+                        throw new Error(validationResult.error);
+                    }
+
+                    // Step 2: Prepare login data
+                    var loginData = this.prepareLoginData(username, password, role);
+                    console.log(`[DEBUG] Login data prepared:`, loginData);
+
+                    // Step 3: Send authentication request
+                    var authResult = await this.sendAuthRequest(loginData);
+                    console.log(`[DEBUG] Auth result:`, authResult);
+
+                    // Step 4: Process authentication response
+                    var processedResult = this.processAuthResponse(authResult);
+                    console.log(`[DEBUG] Processed result:`, processedResult);
+
+                    return processedResult;
+
+                } catch (error) {
+                    console.error(`[DEBUG] Error authenticating user ${username}:`, error);
+                    return {
+                        success: false,
+                        error: error.message,
+                        user: null
+                    };
+                }
+            }
+
+            static validateCredentials(username, password, role) {
+                console.log(`[DEBUG] Validating credentials for: ${username}`);
+                
+                if (!username || username.trim().length === 0) {
+                    return { isValid: false, error: 'Username is required' };
+                }
+                
+                if (!password || password.length === 0) {
+                    return { isValid: false, error: 'Password is required' };
+                }
+                
+                if (!role || role.trim().length === 0) {
+                    return { isValid: false, error: 'Role is required' };
+                }
+
+                // Additional validation rules
+                if (username.length < 3) {
+                    return { isValid: false, error: 'Username must be at least 3 characters' };
+                }
+
+                if (password.length < 3) {
+                    return { isValid: false, error: 'Password must be at least 3 characters' };
+                }
+
+                return { isValid: true };
+            }
+
+            static prepareLoginData(username, password, role) {
+                console.log(`[DEBUG] Preparing login data for: ${username}`);
+                
+                return {
+                    username: username.trim().toLowerCase(),
+                    password: password,
+                    role: role.toLowerCase(),
+                    timestamp: new Date().toISOString(),
+                    userAgent: navigator.userAgent,
+                    sessionId: this.generateSessionId()
+                };
+            }
+
+            static async sendAuthRequest(loginData) {
+                console.log(`[DEBUG] Sending auth request for: ${loginData.username}`);
+                
+                try {
+                    // Simulate API call to backend
+                    var response = await this.simulateBackendAuth(loginData);
+                    console.log(`[DEBUG] Backend response:`, response);
+                    
+                    return response;
+                } catch (error) {
+                    console.error(`[DEBUG] Auth request failed:`, error);
+                    throw new Error('Authentication service unavailable');
+                }
+            }
+
+            static async simulateBackendAuth(loginData) {
+                console.log(`[DEBUG] Simulating backend authentication...`);
+                
+                // Simulate network delay
+                await new Promise(resolve => setTimeout(resolve, 1000));
+                
+                // Mock user database
+                var users = {
+                    'doctor1': { password: 'doc123', role: 'doctor', name: 'Dr. Sarah Johnson' },
+                    'patient1': { password: 'pat123', role: 'patient', name: 'John Smith' },
+                    'supervisor1': { password: 'sup123', role: 'supervisor', name: 'Mike Wilson' },
+                    'nurse1': { password: 'nur123', role: 'nurse', name: 'Emily Davis' },
+                    'admin1': { password: 'adm123', role: 'admin', name: 'Admin User' }
+                };
+
+                var user = users[loginData.username];
+                
+                if (!user) {
+                    return {
+                        success: false,
+                        error: 'Invalid username or password',
+                        timestamp: new Date().toISOString()
+                    };
+                }
+
+                if (user.password !== loginData.password) {
+                    return {
+                        success: false,
+                        error: 'Invalid username or password',
+                        timestamp: new Date().toISOString()
+                    };
+                }
+
+                if (user.role !== loginData.role) {
+                    return {
+                        success: false,
+                        error: 'Role mismatch. Please select the correct role.',
+                        timestamp: new Date().toISOString()
+                    };
+                }
+
+                return {
+                    success: true,
+                    user: {
+                        username: loginData.username,
+                        role: user.role,
+                        name: user.name,
+                        sessionId: loginData.sessionId,
+                        loginTime: new Date().toISOString()
+                    },
+                    timestamp: new Date().toISOString()
+                };
+            }
+
+            static processAuthResponse(authResult) {
+                console.log(`[DEBUG] Processing auth response...`);
+                
+                if (authResult.success) {
+                    // Store user session
+                    this.storeUserSession(authResult.user);
+                    
+                    // Log successful login
+                    this.logLoginEvent(authResult.user, 'SUCCESS');
+                    
+                    return {
+                        success: true,
+                        user: authResult.user,
+                        message: `Welcome, ${authResult.user.name}!`
+                    };
+                } else {
+                    // Log failed login
+                    this.logLoginEvent(null, 'FAILURE', authResult.error);
+                    
+                    return {
+                        success: false,
+                        error: authResult.error,
+                        user: null
+                    };
+                }
+            }
+
+            static storeUserSession(user) {
+                console.log(`[DEBUG] Storing user session for: ${user.username}`);
+                
+                try {
+                    localStorage.setItem('ehr_user', JSON.stringify(user));
+                    localStorage.setItem('ehr_session_time', new Date().toISOString());
+                    console.log(`[DEBUG] User session stored successfully`);
+                } catch (error) {
+                    console.error(`[DEBUG] Failed to store user session:`, error);
+                }
+            }
+
+            static logLoginEvent(user, status, error = null) {
+                var logEntry = {
+                    timestamp: new Date().toISOString(),
+                    username: user ? user.username : 'unknown',
+                    role: user ? user.role : 'unknown',
+                    status: status,
+                    error: error,
+                    userAgent: navigator.userAgent
+                };
+                
+                console.log(`[DEBUG] Login event logged:`, logEntry);
+                
+                // In a real application, this would be sent to a logging service
+                this.sendToLoggingService(logEntry);
+            }
+
+            static sendToLoggingService(logEntry) {
+                console.log(`[DEBUG] Sending log entry to logging service:`, logEntry);
+                // Simulate sending to logging service
+            }
+
+            static generateSessionId() {
+                return 'sess_' + Math.random().toString(36).substr(2, 9) + '_' + Date.now();
+            }
+        }
+
+        // UI Management
+        class LoginUI {
+            static showError(message) {
+                var errorDiv = document.getElementById('errorMessage');
+                var successDiv = document.getElementById('successMessage');
+                
+                errorDiv.textContent = message;
+                errorDiv.style.display = 'block';
+                successDiv.style.display = 'none';
+            }
+
+            static showSuccess(message) {
+                var errorDiv = document.getElementById('errorMessage');
+                var successDiv = document.getElementById('successMessage');
+                
+                successDiv.textContent = message;
+                successDiv.style.display = 'block';
+                errorDiv.style.display = 'none';
+            }
+
+            static hideMessages() {
+                document.getElementById('errorMessage').style.display = 'none';
+                document.getElementById('successMessage').style.display = 'none';
+            }
+
+            static setLoading(loading) {
+                var button = document.getElementById('loginButton');
+                var inputs = document.querySelectorAll('input, select');
+                
+                button.disabled = loading;
+                button.textContent = loading ? 'Logging in...' : 'Login';
+                
+                inputs.forEach(input => {
+                    input.disabled = loading;
+                });
+            }
+
+            static showDebugInfo(info) {
+                var debugDiv = document.getElementById('debugInfo');
+                debugDiv.textContent = JSON.stringify(info, null, 2);
+                debugDiv.style.display = 'block';
+            }
+
+            static redirectToDashboard(user) {
+                console.log(`[DEBUG] Redirecting to dashboard for: ${user.username}`);
+                
+                // Simulate redirect to appropriate dashboard
+                setTimeout(() => {
+                    alert(`Redirecting to ${user.role} dashboard...\n\nWelcome, ${user.name}!`);
+                    // In a real application, this would be:
+                    // window.location.href = `/dashboard?role=${user.role}`;
+                }, 1500);
+            }
+        }
+
+        // Event Handlers
+        document.getElementById('loginForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            console.log(`[DEBUG] Login form submitted`);
+            
+            var username = document.getElementById('username').value;
+            var password = document.getElementById('password').value;
+            var role = document.getElementById('role').value;
+            
+            LoginUI.hideMessages();
+            LoginUI.setLoading(true);
+            
+            try {
+                var result = await LoginManager.authenticateUser(username, password, role);
+                
+                if (result.success) {
+                    LoginUI.showSuccess(result.message);
+                    LoginUI.showDebugInfo(result.user);
+                    LoginUI.redirectToDashboard(result.user);
+                } else {
+                    LoginUI.showError(result.error);
+                }
+            } catch (error) {
+                LoginUI.showError('An unexpected error occurred. Please try again.');
+                console.error(`[DEBUG] Login error:`, error);
+            } finally {
+                LoginUI.setLoading(false);
+            }
+        });
+
+        // Auto-fill demo credentials
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log(`[DEBUG] Login page loaded`);
+            
+            // Add click handlers for demo credentials
+            var demoCredentials = document.querySelectorAll('.demo-credentials p');
+            demoCredentials.forEach(function(credential) {
+                credential.style.cursor = 'pointer';
+                credential.addEventListener('click', function() {
+                    var text = this.textContent;
+                    if (text.includes('Doctor:')) {
+                        document.getElementById('username').value = 'doctor1';
+                        document.getElementById('password').value = 'doc123';
+                        document.getElementById('role').value = 'doctor';
+                    } else if (text.includes('Patient:')) {
+                        document.getElementById('username').value = 'patient1';
+                        document.getElementById('password').value = 'pat123';
+                        document.getElementById('role').value = 'patient';
+                    } else if (text.includes('Supervisor:')) {
+                        document.getElementById('username').value = 'supervisor1';
+                        document.getElementById('password').value = 'sup123';
+                        document.getElementById('role').value = 'supervisor';
+                    }
+                });
+            });
+        });
+    </script>
+</body>
+</html>
